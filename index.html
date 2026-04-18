@@ -1,0 +1,354 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Postgres Roast</title>
+    <style>
+        /* Global styles */
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+        
+        body {
+            font-family: 'Courier New', monospace;
+            background-color: #fff;
+            color: #336791;
+            padding: 40px;
+            line-height: 1.6;
+        }
+        
+        /* Container */
+        .container {
+            max-width: 800px;
+            margin: 0 auto;
+            text-align: center;
+        }
+        
+        /* Title */
+        h1 {
+            font-size: 5rem;
+            font-weight: bold;
+            margin-bottom: 20px;
+            text-transform: uppercase;
+            letter-spacing: -2px;
+            color: #336791;
+        }
+        
+        /* Subtitle */
+        .subtitle {
+            font-size: 1.2rem;
+            margin-bottom: 40px;
+            color: #999;
+        }
+        
+        /* Textarea */
+        textarea {
+            width: 100%;
+            height: 300px;
+            background-color: #f0f0f0;
+            border: 3px solid #336791;
+            color: #000;
+            padding: 20px;
+            font-family: 'Courier New', monospace;
+            font-size: 1rem;
+            resize: none;
+            margin-bottom: 30px;
+        }
+        
+        textarea::placeholder {
+            color: #999;
+        }
+        
+        /* Button */
+        button {
+            background-color: #ff0000;
+            color: #fff;
+            border: 3px solid #336791;
+            padding: 20px 40px;
+            font-size: 1.5rem;
+            font-weight: bold;
+            text-transform: uppercase;
+            cursor: pointer;
+            transition: all 0.2s ease;
+        }
+        
+        button:hover {
+            background-color: #cc0000;
+        }
+        
+        button:active {
+            transform: scale(0.95);
+        }
+        
+        /* Shake effect */
+        @keyframes shake {
+            0%, 100% { transform: translateX(0); }
+            10%, 30%, 50%, 70%, 90% { transform: translateX(-10px); }
+            20%, 40%, 60%, 80% { transform: translateX(10px); }
+        }
+        
+        .shake {
+            animation: shake 0.5s ease-in-out;
+        }
+        
+        /* Results area */
+        #results {
+            margin-top: 40px;
+            padding: 20px;
+            border: 3px solid #336791;
+            background-color: #f0f0f0;
+            color: #000;
+            min-height: 200px;
+            text-align: left;
+        }
+        
+        /* Error item style */
+        .error-item {
+            display: flex;
+            margin: 15px 0;
+            align-items: flex-start;
+        }
+        
+        /* Red X icon */
+        .error-x {
+            font-size: 2.5rem;
+            font-weight: bold;
+            color: #f44336;
+            margin-right: 15px;
+            line-height: 1;
+        }
+        
+        /* Error content */
+        .error-content {
+            flex: 1;
+        }
+        
+        /* Error message */
+        .error-message {
+            background-color: #f44336;
+            color: white;
+            padding: 15px;
+            margin-bottom: 10px;
+            font-size: 1.2rem;
+            font-weight: bold;
+        }
+        
+        /* Suggestion message */
+        .suggestion-message {
+            background-color: #4CAF50;
+            color: white;
+            padding: 15px;
+            font-size: 1rem;
+        }
+        
+        /* Success message */
+        .success-message {
+            background-color: #4CAF50;
+            color: white;
+            padding: 20px;
+            font-size: 1.2rem;
+            font-weight: bold;
+            text-align: center;
+        }
+        
+        /* Mobile adaptation */
+        @media (max-width: 768px) {
+            body {
+                padding: 20px;
+            }
+            
+            h1 {
+                font-size: 3rem;
+            }
+            
+            textarea {
+                height: 200px;
+            }
+            
+            button {
+                width: 100%;
+                padding: 20px;
+                font-size: 1.3rem;
+            }
+            
+            .error-x {
+                font-size: 2rem;
+                margin-right: 10px;
+            }
+            
+            .error-message {
+                font-size: 1rem;
+                padding: 12px;
+            }
+            
+            .suggestion-message {
+                font-size: 0.9rem;
+                padding: 12px;
+            }
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <h1>Postgres Roast</h1>
+        <p class="subtitle">Throw your CREATE TABLE statement here and let me see how bad your design is.</p>
+        
+        <textarea placeholder="Paste SQL here...">CREATE TABLE UserData (
+    userId UUID PRIMARY KEY,
+    UserName TEXT,
+    Email TEXT,
+    Bio TEXT,
+    Age INTEGER
+);</textarea>
+        
+        <button id="roastButton">Roast Me</button>
+        
+        <div id="results"></div>
+    </div>
+    
+    <script>
+        // Get elements
+        const roastButton = document.getElementById('roastButton');
+        const results = document.getElementById('results');
+        const textarea = document.querySelector('textarea');
+        
+        // Button click event
+        roastButton.addEventListener('click', function() {
+            // Add shake effect
+            this.classList.add('shake');
+            
+            // Remove shake effect after 1 second
+            setTimeout(() => {
+                this.classList.remove('shake');
+            }, 500);
+            
+            // Clear results area
+            results.innerHTML = '';
+            
+            // Get textarea text
+            const sql = textarea.value;
+            
+            // Collect all errors
+            const errors = [];
+            
+            // Rule 1: Missing timestamp
+            if (!/created_at/i.test(sql)) {
+                errors.push({
+                    message: 'No created_at? Are you planning to use fortune-telling to check data creation time?',
+                    suggestion: 'Add created_at TIMESTAMPTZ DEFAULT NOW();'
+                });
+            }
+            
+            // Rule 2: UUID primary key
+            if (/PRIMARY KEY/i.test(sql) && /UUID/i.test(sql)) {
+                errors.push({
+                    message: 'Still using random UUID as primary key? Wait for your index fragmentation to blow up your hard drive. Performance killer!',
+                    suggestion: 'Consider using UUIDv7 or BigInt sequence.'
+                });
+            }
+            
+            // Rule 3: Too many columns
+            const commaCount = (sql.match(/,/g) || []).length;
+            if (commaCount > 15) {
+                errors.push({
+                    message: 'More than 15 fields in a table? Are you writing a table or an Excel sheet? Figure out what normalization means before coming to me.',
+                    suggestion: 'Split non-core fields into extension tables.'
+                });
+            }
+            
+            // Rule 4: Missing indexes
+            if (/_id/i.test(sql) && !/CREATE INDEX/i.test(sql)) {
+                errors.push({
+                    message: 'Found potential foreign keys but no indexes. Your queries will be as slow as a sloth.',
+                    suggestion: 'Add indexes for all foreign key fields.'
+                });
+            }
+            
+            // Rule 5: Camel case naming
+            if (/[A-Z]/i.test(sql) && /[a-z][A-Z]/.test(sql)) {
+                errors.push({
+                    message: 'Using camel case in Postgres? Do you want to be tortured by double quotes when writing queries?',
+                    suggestion: 'Use all lowercase with underscores (snake_case).'
+                });
+            }
+            
+            // If no errors, show success message
+            if (errors.length === 0) {
+                const successDiv = document.createElement('div');
+                successDiv.className = 'success-message';
+                successDiv.textContent = 'You got lucky, but your indexes probably still have issues. Pay $9 for a deep check.';
+                results.appendChild(successDiv);
+            } else {
+                // Show errors one by one with typewriter effect
+                let delay = 0;
+                errors.forEach((error, index) => {
+                    setTimeout(() => {
+                        addResult(error.message, error.suggestion);
+                    }, delay);
+                    delay += 800; // Delay between each error
+                });
+            }
+        });
+        
+        // Add result function
+        function addResult(error, suggestion) {
+            const errorItem = document.createElement('div');
+            errorItem.className = 'error-item';
+            
+            // Create red X icon
+            const xDiv = document.createElement('div');
+            xDiv.className = 'error-x';
+            xDiv.textContent = 'X';
+            
+            // Create error content
+            const contentDiv = document.createElement('div');
+            contentDiv.className = 'error-content';
+            
+            // Create error message
+            const errorDiv = document.createElement('div');
+            errorDiv.className = 'error-message';
+            
+            // Create suggestion message
+            const suggestionDiv = document.createElement('div');
+            suggestionDiv.className = 'suggestion-message';
+            suggestionDiv.textContent = 'Fix suggestion: ' + suggestion;
+            
+            // Typewriter effect
+            typeWriter(error, errorDiv);
+            
+            // Assemble elements
+            contentDiv.appendChild(errorDiv);
+            contentDiv.appendChild(suggestionDiv);
+            errorItem.appendChild(xDiv);
+            errorItem.appendChild(contentDiv);
+            results.appendChild(errorItem);
+        }
+        
+        // Typewriter effect function
+        function typeWriter(text, element) {
+            let i = 0;
+            const speed = 50; // Typing speed
+            
+            function type() {
+                if (i < text.length) {
+                    element.textContent += text.charAt(i);
+                    i++;
+                    setTimeout(type, speed);
+                }
+            }
+            
+            type();
+        }
+    </script>
+    
+    <footer style="margin-top: 60px; padding: 20px; border-top: 3px solid #336791; text-align: center;">
+        <div style="margin-bottom: 10px;">
+            <a href="https://www.wangdadi.xyz" style="color: #336791; text-decoration: none; font-weight: bold; margin-right: 20px;">home</a>
+        </div>
+        <div style="color: #666;">Support: 457239850@qq.com</div>
+    </footer>
+</body>
+</html>
